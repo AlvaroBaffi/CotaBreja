@@ -189,7 +189,7 @@
 
   function exportStateToJson(state) {
     var payload = {
-      app: 'Cotar Cerveja',
+      app: 'CotaBreja',
       version: SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
       simulator: getCalculator().normalizeSimulatorConfig(state.simulator),
@@ -243,7 +243,7 @@
     var calc = getCalculator();
 
     var lines = [
-      '🍺 *Cotação de Cerveja — Ranking (menor R$/ml)*',
+      '🍺 *CotaBreja — Ranking (menor R$/ml)*',
       ''
     ];
 

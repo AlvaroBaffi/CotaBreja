@@ -5,12 +5,12 @@
   var Storage = root.CotarCerveja.Storage;
 
   var QUICK_PACKAGINGS = [
-    { id: 'lata-269', label: '269 ml', model: 'Lata 269ml', volumeMl: 269 },
-    { id: 'longneck-330', label: '330 ml', model: 'Long Neck 330ml', volumeMl: 330 },
-    { id: 'lata-350', label: '350 ml', model: 'Lata 350ml', volumeMl: 350 },
-    { id: 'latao-473', label: '473 ml', model: 'Latão 473ml', volumeMl: 473 },
-    { id: 'garrafa-600', label: '600 ml', model: 'Garrafa 600ml', volumeMl: 600 },
-    { id: 'litrao-1000', label: '1 L', model: 'Litrão 1L', volumeMl: 1000 },
+    { id: 'lata-269', label: '269ml', model: 'Lata 269ml', volumeMl: 269 },
+    { id: 'longneck-330', label: '330ml', model: 'Long Neck 330ml', volumeMl: 330 },
+    { id: 'lata-350', label: '350ml', model: 'Lata 350ml', volumeMl: 350 },
+    { id: 'latao-473', label: '473ml', model: 'Latão 473ml', volumeMl: 473 },
+    { id: 'garrafa-600', label: '600ml', model: 'Garrafa 600ml', volumeMl: 600 },
+    { id: 'litrao-1000', label: '1L', model: 'Litrão 1L', volumeMl: 1000 },
     { id: 'custom', label: 'Outro', model: 'Personalizado', volumeMl: null }
   ];
 
@@ -59,6 +59,43 @@
       });
     }
     return node;
+  }
+
+  function createSvgIcon(paths, size) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', String(size || 16));
+    svg.setAttribute('height', String(size || 16));
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    paths.forEach(function (d) {
+      var p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', d);
+      svg.appendChild(p);
+    });
+    return svg;
+  }
+
+  function iconTrash() {
+    return createSvgIcon([
+      'M3 6h18',
+      'M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6',
+      'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2',
+      'M10 11v6',
+      'M14 11v6'
+    ], 15);
+  }
+
+  function iconEdit() {
+    return createSvgIcon([
+      'M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z',
+      'm15 5 4 4'
+    ], 15);
   }
 
   function normalizeText(str) {
@@ -219,7 +256,7 @@
     dom.formLivePreview.textContent = '';
 
     if (!Number.isFinite(pkg.volumeMl) || pkg.volumeMl <= 0 || !Number.isFinite(unitPrice) || unitPrice <= 0 || !Number.isFinite(packQty) || packQty < 1) {
-      dom.formLivePreview.textContent = 'Informe embalagem e preço unitário para ver o valor por ml.';
+      dom.formLivePreview.textContent = 'Informe volume e preço unitário para ver o valor por ml.';
       return;
     }
 
@@ -265,7 +302,7 @@
 
     if (quoteToEdit) {
       dom.editingId.value = quoteToEdit.id;
-      dom.sheetTitle.textContent = 'Editar preço';
+      dom.sheetTitle.textContent = 'Editar cerveja';
       dom.submitQuoteBtn.textContent = 'Salvar alterações';
       dom.inputBrand.value = quoteToEdit.brand;
       dom.inputEstablishment.value = quoteToEdit.establishment;
@@ -282,8 +319,8 @@
     } else {
       dom.quoteForm.reset();
       dom.editingId.value = '';
-      dom.sheetTitle.textContent = 'Novo preço';
-      dom.submitQuoteBtn.textContent = 'Salvar preço';
+      dom.sheetTitle.textContent = 'Adicionar cerveja';
+      dom.submitQuoteBtn.textContent = 'Salvar cerveja';
       selectedPkgId = 'lata-350';
       dom.inputPack.value = '1';
       dom.inputIsDelivery.checked = false;
@@ -429,7 +466,7 @@
   }
 
   // Render Quote Card
-  function createQuoteCard(entry) {
+  function createQuoteCard(entry, savingsPctVsWorst) {
     var q = entry.quote;
     var m = entry.metrics;
     var isExpanded = expandedQuoteId === q.id;
@@ -445,6 +482,31 @@
         ' · Total (' + Calc.formatVolume(m.totalVolumeMl) + '): ' + Calc.formatCurrency(m.totalCost);
     }
 
+    var children = [];
+
+    // Winner banner on top of #1 card
+    if (entry.isBest) {
+      var bannerChildren = [
+        el('span', { className: 'winner-banner-left', text: '🏆 Vale mais a pena' })
+      ];
+      if (savingsPctVsWorst >= 0.5) {
+        bannerChildren.push(
+          el('span', {
+            className: 'winner-savings-pill tabular-nums',
+            text: 'Até ' + Calc.formatDecimal(Math.round(savingsPctVsWorst)) + '% mais barata'
+          })
+        );
+      }
+      children.push(el('div', { className: 'winner-banner' }, bannerChildren));
+    }
+
+    var diffBadge = entry.isBest
+      ? null
+      : el('span', {
+          className: 'price-diff tabular-nums',
+          text: Calc.formatPercentDiff(entry.diffPercentVsBest) + ' mais cara'
+        });
+
     var summaryBtn = el('button', {
       type: 'button',
       className: 'quote-summary-btn',
@@ -454,49 +516,46 @@
         renderRanking();
       }
     }, [
-      el('span', { className: 'rank-num ' + rankClass, text: '#' + entry.rank }),
+      el('span', { className: 'rank-num tabular-nums ' + rankClass, text: '#' + entry.rank }),
       el('div', { className: 'quote-center' }, [
         el('div', { className: 'quote-brand-line' }, [
           el('span', { className: 'quote-brand', text: q.brand }),
           q.isDelivery ? el('span', { className: 'tag-delivery', text: 'Delivery' }) : null
         ]),
-        el('div', { className: 'quote-meta', text: q.establishment + ' · ' + packLabel }),
-        sublineText ? el('div', { className: 'quote-subline', text: sublineText }) : null
+        el('div', { className: 'quote-meta tabular-nums', text: q.establishment + ' · ' + packLabel }),
+        sublineText ? el('div', { className: 'quote-subline tabular-nums', text: sublineText }) : null
       ]),
-      el('div', { className: 'quote-right' }, [
+      el('div', { className: 'quote-right tabular-nums' }, [
         el('div', { className: 'price-liter', text: Calc.formatCurrency(m.effectivePricePerLiter) + '/L' }),
         el('div', { className: 'price-ml', text: Calc.formatPricePerMl(m.effectivePricePerMl) + '/ml' }),
-        el('span', {
-          className: 'price-diff' + (entry.isBest ? ' best' : ''),
-          text: entry.isBest ? 'Melhor preço' : Calc.formatPercentDiff(entry.diffPercentVsBest)
-        })
+        diffBadge
       ])
     ]);
 
-    var children = [summaryBtn];
+    children.push(summaryBtn);
 
     if (isExpanded) {
       var detailLines = [
-        el('div', null, [
+        el('div', { className: 'tabular-nums' }, [
           'Equivale a ',
           el('strong', { text: Calc.formatCurrency(m.equivalentCan350) }),
-          ' por lata 350 ml'
+          ' por lata 350ml'
         ])
       ];
 
       if (q.isDelivery && m.appliedDeliveryFee > 0) {
         detailLines.push(
-          el('div', null, [
+          el('div', { className: 'tabular-nums' }, [
             'Sem frete: ',
             el('strong', { text: Calc.formatCurrency(m.basePricePerLiter) + '/L' }),
-            ' · Frete aplicado: ',
+            ' · Frete: ',
             el('strong', { text: Calc.formatCurrency(m.appliedDeliveryFee) })
           ])
         );
       }
 
       detailLines.push(
-        el('div', null, [
+        el('div', { className: 'tabular-nums' }, [
           'Total: ',
           el('strong', { text: m.totalUnits + ' un. (' + Calc.formatVolume(m.totalVolumeMl) + ')' }),
           ' por ',
@@ -510,15 +569,13 @@
           el('button', {
             type: 'button',
             className: 'btn btn-secondary',
-            text: 'Editar',
             onClick: function () { openSheet(q); }
-          }),
+          }, [iconEdit(), 'Editar']),
           el('button', {
             type: 'button',
             className: 'btn btn-danger-outline',
-            text: 'Excluir',
             onClick: function () { handleDeleteQuote(q.id); }
-          })
+          }, [iconTrash(), 'Excluir'])
         ])
       ]);
       children.push(drawer);
@@ -544,13 +601,13 @@
       dom.emptyState.classList.remove('hidden');
       if (total === 0) {
         dom.rankingCount.textContent = '';
-        dom.emptyTitle.textContent = 'Nenhum preço registrado';
-        dom.emptyDesc.textContent = 'Toque em "Adicionar preço" abaixo para registrar a primeira cerveja.';
+        dom.emptyTitle.textContent = 'Bora comparar?';
+        dom.emptyDesc.textContent = 'Coloque duas opções aí para ver qual é furada e qual é negócio.';
         dom.clearFiltersBtn.classList.add('hidden');
       } else {
         dom.rankingCount.textContent = '0 de ' + total;
         dom.emptyTitle.textContent = 'Nada encontrado';
-        dom.emptyDesc.textContent = 'Nenhum registro combina com o filtro atual.';
+        dom.emptyDesc.textContent = 'Nenhuma cerveja combina com esse filtro.';
         dom.clearFiltersBtn.classList.remove('hidden');
       }
       return;
@@ -561,9 +618,18 @@
       ? (total + (total === 1 ? ' opção' : ' opções'))
       : (ranked.length + ' de ' + total);
 
+    var savingsPctVsWorst = 0;
+    if (ranked.length > 1) {
+      var bestMl = ranked[0].metrics.effectivePricePerMl;
+      var worstMl = ranked[ranked.length - 1].metrics.effectivePricePerMl;
+      if (worstMl > 0) {
+        savingsPctVsWorst = Math.max(0, (1 - (bestMl / worstMl)) * 100);
+      }
+    }
+
     var frag = document.createDocumentFragment();
     ranked.forEach(function (entry) {
-      frag.appendChild(createQuoteCard(entry));
+      frag.appendChild(createQuoteCard(entry, savingsPctVsWorst));
     });
     dom.quotesList.appendChild(frag);
   }
