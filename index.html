@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Cotar Cerveja</title>
+  <meta name="description" content="Compare preços de cerveja por ml entre mercados e apps de entrega, direto no navegador.">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app">
+    <!-- Cabeçalho curto -->
+    <header class="topbar">
+      <div class="topbar-main">
+        <div class="logo-badge" aria-hidden="true">🍺</div>
+        <div class="topbar-text">
+          <h1>Cotar Cerveja</h1>
+          <p>Compare o menor preço por ml entre mercados e delivery. Tudo salvo só neste navegador.</p>
+        </div>
+      </div>
+
+      <div class="menu-wrap">
+        <button type="button" id="menu-btn" class="icon-btn" aria-label="Mais opções" aria-expanded="false" aria-controls="more-menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="5" r="1.8"></circle>
+            <circle cx="12" cy="12" r="1.8"></circle>
+            <circle cx="12" cy="19" r="1.8"></circle>
+          </svg>
+        </button>
+        <div id="more-menu" class="dropdown-menu hidden" role="menu">
+          <button type="button" id="menu-copy-btn" class="dropdown-item" role="menuitem">Copiar ranking</button>
+          <button type="button" id="menu-clear-btn" class="dropdown-item danger" role="menuitem">Limpar tudo</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Busca e filtro simples (oculto quando não há registros) -->
+    <section id="filter-bar" class="filter-bar hidden" aria-label="Filtrar cotações">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input type="search" id="filter-search" placeholder="Buscar marca ou local...">
+      </div>
+
+      <div class="channel-tabs" role="group" aria-label="Filtrar por tipo">
+        <button type="button" class="tab-btn active" data-channel="all">Todos</button>
+        <button type="button" class="tab-btn" data-channel="in_store">Presencial</button>
+        <button type="button" class="tab-btn" data-channel="delivery">Delivery</button>
+      </div>
+    </section>
+
+    <!-- Ranking -->
+    <main class="ranking-area">
+      <div class="section-meta">
+        <h2 id="ranking-heading">Melhores preços</h2>
+        <span id="ranking-count" class="count-label" aria-live="polite"></span>
+      </div>
+
+      <div id="quotes-list" class="quotes-list"></div>
+
+      <!-- Estado vazio -->
+      <div id="empty-state" class="empty-box hidden">
+        <p id="empty-title" class="empty-title">Nenhum preço registrado</p>
+        <p id="empty-desc" class="empty-desc">
+          Toque em "Adicionar preço" abaixo para registrar a primeira cerveja.
+        </p>
+        <div class="empty-actions">
+          <button type="button" id="clear-filters-btn" class="btn btn-secondary hidden">Limpar filtro</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Botão fixo inferior (zona do polegar) -->
+  <div class="fab-bar">
+    <button type="button" id="open-sheet-btn" class="fab-btn">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 5v14"></path>
+        <path d="M5 12h14"></path>
+      </svg>
+      Adicionar preço
+    </button>
+  </div>
+
+  <!-- Bottom Sheet para adicionar / editar cotação -->
+  <div id="sheet-backdrop" class="sheet-backdrop hidden" aria-hidden="true"></div>
+  <section id="quote-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <h2 id="sheet-title">Novo preço</h2>
+      <button type="button" id="close-sheet-btn" class="icon-btn" aria-label="Fechar">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <form id="quote-form" class="sheet-body" novalidate>
+      <input type="hidden" id="editing-id" value="">
+
+      <div class="field">
+        <label for="input-brand">Marca</label>
+        <input type="text" id="input-brand" list="brands-datalist" placeholder="Ex.: Heineken, Brahma, Spaten" maxlength="60" autocomplete="off" required>
+        <datalist id="brands-datalist"></datalist>
+      </div>
+
+      <div class="field">
+        <label for="input-establishment">Local ou app</label>
+        <input type="text" id="input-establishment" list="establishments-datalist" placeholder="Ex.: Atacadão, Zé Delivery" maxlength="60" autocomplete="off" required>
+        <datalist id="establishments-datalist"></datalist>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Embalagem</span>
+        <div id="packaging-chips" class="pkg-chips" role="group" aria-label="Escolha a embalagem"></div>
+      </div>
+
+      <div id="custom-volume-row" class="field hidden">
+        <label for="input-custom-volume">Volume unitário (ml)</label>
+        <input type="text" inputmode="decimal" id="input-custom-volume" placeholder="Ex.: 410">
+      </div>
+
+      <div class="field-row-2">
+        <div class="field">
+          <label for="input-price">Preço por unidade (R$)</label>
+          <input type="text" inputmode="decimal" id="input-price" placeholder="Ex.: 4,99" required>
+        </div>
+        <div class="field">
+          <label for="input-pack">Unidades no pack</label>
+          <input type="text" inputmode="numeric" id="input-pack" value="1" placeholder="1">
+        </div>
+      </div>
+
+      <div class="delivery-box">
+        <label class="toggle-row" for="input-is-delivery">
+          <span class="toggle-copy">
+            <strong>App de entrega (Delivery)</strong>
+            <small>Soma a taxa de entrega no cálculo por ml</small>
+          </span>
+          <input type="checkbox" id="input-is-delivery">
+          <span class="toggle-ui" aria-hidden="true"></span>
+        </label>
+
+        <div id="item-delivery-fee-group" class="field fee-sub hidden">
+          <label for="input-delivery-fee">Taxa de entrega (R$)</label>
+          <input type="text" inputmode="decimal" id="input-delivery-fee" placeholder="Ex.: 9,90">
+        </div>
+      </div>
+
+      <div id="form-error" class="form-error hidden" role="alert"></div>
+
+      <div id="form-live-preview" class="preview-bar" aria-live="polite">
+        Informe embalagem e preço para ver o valor por ml.
+      </div>
+
+      <button type="submit" id="submit-quote-btn" class="btn btn-primary btn-full">Salvar preço</button>
+    </form>
+  </section>
+
+  <!-- Toast (Desfazer / feedback) -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <span id="toast-message"></span>
+    <button type="button" id="toast-action" class="toast-action hidden"></button>
+  </div>
+
+  <!-- Modal simples de confirmação -->
+  <dialog id="confirm-dialog" class="modal-dialog">
+    <div class="modal-content">
+      <h3 id="modal-title">Limpar tudo?</h3>
+      <p id="modal-description"></p>
+      <div class="modal-actions" id="modal-actions"></div>
+    </div>
+  </dialog>
+
+  <script src="js/calculator.js" defer></script>
+  <script src="js/storage.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

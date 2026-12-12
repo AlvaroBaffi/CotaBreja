@@ -1,0 +1,5 @@
+A ideia é fazer em uma unica página web um sistema de cotação de preços de cerveja em diferentes estabelecimentos. A intenção é ajudar o cliente a procurar o melhor preço de cerveja.
+
+Não quero que tenha nenhum tipo de cadastro, banco de dados ou estrutura backend complexa. Vamos apenas fazer uma apresentação curta sobre o que esse sistema faz e logo em seguida vamos apresentar os registros de preços de cerveja em diferentes lugares, marcas e modelos(lata 350ml, garrafa 600ml, garrafa 1l, etc). A comparação dos preços deve levar em consideração o valor por ml e ranquear os melhores preços, além disso quero que tenha um campo no qual o usuário possa informar um valor x para caso o usuário queira considerar o valor de cerveja em app de entrega.
+
+o registro desses preço deve ficar apenas no cashe do navegador.
